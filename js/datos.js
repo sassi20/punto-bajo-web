@@ -109,8 +109,8 @@ const ACLARACIONES = {
   titulo: 'Aclaraciones importantes',
   textos: [
     'Este proyecto fue creado para tener la experiencia de una página web, con un emprendimiento, una estética y una idea propia.',
-    'Los derechos de autor de las fotos son de quien concierne. Dejo una lista con los links a todas las fotos utilizadas para este proyecto.' ]
-};
+    'Los derechos de autor de las fotos son de quien concierne. Dejo una lista con los links a todas las fotos utilizadas para este proyecto.',
+    'Si alguna de estas fotos es tuya / If any of these pictures is yours, please contact me at <a href="https://github.com/sassi20/punto-bajo-web/issues" style="text-decoration:underline">github.com/sassi20/punto-bajo-web</a>.' ]};
 const LINKS = {
   bruma: 'https://ar.pinterest.com/pin/682013937370599341/',
   siena: 'https://ar.pinterest.com/pin/682013937370598987/',
