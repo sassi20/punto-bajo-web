@@ -8,7 +8,7 @@ const Panel = (() => {
   let filtro = 'Todos';
 
   const lista = (cabeza) => `<section class="pedidos">${cabeza}
-    <div class="intro"><h1>${palabra('pedidos')}</h1><p>Lo que te van pidiendo, del más nuevo al más viejo. Se guardan solo en este navegador.</p></div>
+    <div class="intro"><h1>${palabra('pedidos')}</h1><p>${Pedidos.enLinea ? 'Los pedidos que hiciste desde este navegador, del más nuevo al más viejo.' : 'Lo que te van pidiendo, del más nuevo al más viejo. Se guardan solo en este navegador.'}</p></div>
     <div class="filtros" role="group" aria-label="Ver por estado" hidden></div><p class="estado-panel" role="status">Buscando tus pedidos.</p><ul class="hojas"></ul></section>`;
   const detalle = (cabeza, id) => `<section class="ficha pedido">${cabeza}<h1 class="oculto">Pedido ${texto(id)}</h1><p class="estado-panel" role="status">Buscando el pedido.</p><div class="mesa" hidden></div>
     <footer><a class="sigue" href="#pedidos">Volver a los pedidos</a></footer></section>`;
@@ -65,7 +65,7 @@ const Panel = (() => {
         ${fila('Para', texto(d.nombre))}${fila('Contacto', link ? `<a href="${texto(link)}" target="_blank" rel="noopener noreferrer">${texto(d.contacto)}</a>` : texto(d.contacto))}${fila('La va a usar', texto(d.uso))}
         ${fila('Color', d.color && `${/^#[0-9a-f]{6}$/i.test(d.tono || '') ? `<i style="background:${d.tono}"></i>` : ''}${texto(d.color)}`)}${fila('Material', texto(d.material))}${fila('Medidas', texto(d.medidas))}${fila('Asesor', texto(d.asesor))}${fila('Hablamos', texto(d.horario))}${fila('Notas', texto(d.notas))}
         ${d.faltaFoto ? '<p class="aviso">Mandó una foto y no se pudo guardar. Pedísela cuando le escribas.</p>' : ''}
-      </div><div class="talon"><fieldset><legend>¿En qué está?</legend><div class="opciones">${Pedidos.ESTADOS.map((e, i) => `<label><input type="radio" name="estado" value="${e}" id="e-${i}"><i></i>${e}</label>`).join('')}</div></fieldset>
+      </div><div class="talon"><fieldset${Pedidos.enLinea ? ' hidden' : ''}><legend>¿En qué está?</legend><div class="opciones">${Pedidos.ESTADOS.map((e, i) => `<label><input type="radio" name="estado" value="${e}" id="e-${i}"><i></i>${e}</label>`).join('')}</div></fieldset>
         <div class="acciones"><button class="copiar" type="button" data-hacer="borrar">Borrar este pedido</button></div><p class="aviso" role="status"></p></div></div></div>`;
       const aviso = mesa.querySelector('.talon .aviso'), acciones = mesa.querySelector('.acciones');
       const cerrado = '<button class="copiar" type="button" data-hacer="borrar">Borrar este pedido</button>';
@@ -77,7 +77,7 @@ const Panel = (() => {
       });
       acciones.addEventListener('click', async (e) => {
         const que = e.target.dataset.hacer;
-        if (que === 'borrar') { acciones.innerHTML = '<p>Se borra para siempre, con su foto.</p><button class="copiar" type="button" data-hacer="no">Dejarlo</button><button class="copiar" type="button" data-hacer="si">Sí, borrarlo</button>'; acciones.querySelector('button').focus(); }
+        if (que === 'borrar') { acciones.innerHTML = `<p>${Pedidos.enLinea ? 'Se borra de este navegador. En la planilla de punto bajo sigue anotado.' : 'Se borra para siempre, con su foto.'}</p><button class="copiar" type="button" data-hacer="no">Dejarlo</button><button class="copiar" type="button" data-hacer="si">Sí, borrarlo</button>`; acciones.querySelector('button').focus(); }
         if (que === 'no') { acciones.innerHTML = cerrado; acciones.querySelector('button').focus(); }
         if (que === 'si') {
           borrando = true; acciones.querySelectorAll('button').forEach((b) => { b.disabled = true; });

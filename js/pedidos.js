@@ -1,7 +1,9 @@
 // Los pedidos guardados: un número correlativo, los datos de la ficha y la foto de referencia.
-// Se guardan en IndexedDB, la base de datos que trae cada navegador: no salen de la compu de quien la usa.
+// Con la web publicada van a la planilla de Google (js/conexion.js) y queda una copia en el navegador de quien pidió.
+// Abriendo los archivos en la compu quedan solo en el navegador, en IndexedDB, la base de datos que trae cada uno.
 const Pedidos = (() => {
   const ESTADOS = ['Nuevo', 'Hablando', 'Tejiendo', 'Entregado'];
+  const enLinea = !!PLANILLA && location.protocol === 'https:';
   let db = null, resuelto = false;
   const listo = new Promise((ok) => {
     const fin = (base) => { db = base; resuelto = true; ok(!!base); };
@@ -38,7 +40,31 @@ const Pedidos = (() => {
     return c.toDataURL('image/jpeg', 0.86);
   }
 
+  // Manda el pedido a la planilla. Va como texto simple porque Google no acepta otro tipo desde una página de afuera.
+  async function mandar(envio) {
+    const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 60000);
+    try {
+      const r = await (await fetch(PLANILLA, { method: 'POST', body: JSON.stringify(envio), signal: corte.signal })).json();
+      if (!r.ok) throw new Error(r.error);
+      return r;
+    } finally { clearTimeout(reloj); }
+  }
+
+  // Si algo falla y se vuelve a intentar lo mismo, viaja con el mismo código, para que no quede anotado dos veces
+  let intento = null;
+  async function guardarEnLinea(datos, archivo) {
+    const clave = JSON.stringify(datos) + (archivo ? archivo.name + archivo.size : '');
+    if (!intento || intento.clave !== clave) intento = { clave, codigo: Date.now().toString(36) + Math.random().toString(36).slice(2) };
+    let foto = null; if (archivo) try { foto = await achicar(archivo); } catch { /* el pedido va igual y avisa que falta la foto */ }
+    const { numero, faltaFoto } = await mandar({ intento: intento.codigo, datos, foto, quiereFoto: !!archivo });
+    intento = null;
+    // La copia en el navegador es un extra: si no se puede, el pedido ya llegó
+    if (db) await usar('pedidos', 'readwrite', (t) => t.objectStore('pedidos').put({ ...datos, id: numero, n: +numero, numero, fecha: new Date().toISOString(), estado: ESTADOS[0], foto, faltaFoto })).then(cambio, () => {});
+    return { numero, faltaFoto };
+  }
+
   async function guardar(datos, archivo) {
+    if (enLinea) return guardarEnLinea(datos, archivo);
     let foto = null; if (archivo) try { foto = await achicar(archivo); } catch { /* el pedido se guarda igual y avisa que falta la foto */ }
     const faltaFoto = !!archivo && !foto;
     // El número se toma en la misma operación que guarda, para que dos pedidos nunca se lleven el mismo
@@ -55,8 +81,8 @@ const Pedidos = (() => {
   }
 
   return {
-    ESTADOS, listo, guardar,
-    get puede() { return !!db; }, get resuelto() { return resuelto; },
+    ESTADOS, listo, guardar, enLinea,
+    get puede() { return !!db; }, get recibe() { return enLinea || !!db; }, get resuelto() { return resuelto; },
     proximo: async () => ((await leer('contador', (c) => c.get('ultimo'))) || 0) + 1,
     mirarTodos: (ver, error) => mirarCon(async () => (await leer('pedidos', (c) => c.getAll())).sort((a, b) => b.n - a.n), ver, error),
     mirar: (id, ver, error) => mirarCon(() => leer('pedidos', (c) => c.get(id)), ver, error),

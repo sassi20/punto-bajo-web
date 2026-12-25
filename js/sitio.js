@@ -108,7 +108,8 @@ function activarGrupos(c, inicial) {
 const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 let borrador = {}; try { borrador = JSON.parse(guardado('pb-borrador')) || {}; } catch { /* arranca vacía */ }
 let referencia = null;
-const numero = () => String((+guardado('pb-numero') || 0) + 1).padStart(4, '0');
+// En la web publicada el número lo da la planilla al cerrar el pedido
+const numero = () => Pedidos.enLinea ? '----' : String((+guardado('pb-numero') || 0) + 1).padStart(4, '0');
 const hoy = () => new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
 // El nombre siempre con mayúscula: "maría de los ángeles" queda "María de los Ángeles"
@@ -144,7 +145,7 @@ const comanda = (p) => {
     <p class="total"><span>Total</span><b>Indicado por asesor</b></p>
     <p class="aviso" role="alert"></p>
   </div>
-  <div class="talon"><button class="boton" type="submit">Cerrar pedido</button><p>Es una pieza única. El presupuesto sale de tus medidas, tu color y tu material.</p></div>
+  <div class="talon"><button class="boton" type="submit">Cerrar pedido</button><p>Es una pieza única. El presupuesto sale de tus medidas, tu color y tu material.</p><p>${Pedidos.enLinea ? 'Es un proyecto de muestra: no se vende nada. Lo que completes, con tu contacto y tu foto, se guarda en una planilla privada.' : 'Es un proyecto de muestra: no se vende nada. El pedido se guarda solo en este navegador.'}</p></div>
   </form>`;
 };
 
@@ -173,8 +174,8 @@ function activarComanda(p) {
     if (p) { const b = form.querySelector('.archivo b'); b.textContent = f.name; b.className = 'dato'; }
     else { const caja = pantalla.querySelector('.suelta'); caja.querySelector('img, span').replaceWith(Object.assign(new Image(), { src: referencia.url, alt: 'Tu foto de referencia' })); }
   });
-  // Con los pedidos guardándose, el número que se ve es el que sigue de verdad
-  Pedidos.listo.then((si) => si && Pedidos.proximo()).then((n) => { if (n && form.isConnected && !form.inert) form.querySelector('.numero').textContent = String(n).padStart(4, '0'); }).catch(() => {});
+  // Si se guardan en el navegador, el número que se ve es el que sigue de verdad
+  Pedidos.listo.then((si) => si && !Pedidos.enLinea && Pedidos.proximo()).then((n) => { if (n && form.isConnected && !form.inert) form.querySelector('.numero').textContent = String(n).padStart(4, '0'); }).catch(() => {});
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); if (form.inert) return;
     const avisos = { nombre: 'Falta tu nombre.', contacto: 'Falta un contacto para escribirte.', asesor: 'Falta elegir qué asesor preferís.', horario: 'Falta elegir en qué horario hablamos.' };
@@ -187,7 +188,7 @@ function activarComanda(p) {
     let n = numero(), faltaFoto = false, guardadoAca = false;
     if (!Pedidos.resuelto) { frenar(true); await Promise.race([Pedidos.listo, new Promise((r) => setTimeout(r, 8000))]); }
     if (!Pedidos.resuelto) { frenar(false); aviso.textContent = 'Todavía se está conectando. Probá de nuevo en unos segundos.'; return; }
-    if (Pedidos.puede) {
+    if (Pedidos.recibe) {
       frenar(true); aviso.textContent = '';
       const propio = (b.color || [])[0] === COLOR_PROPIO, muestra = COLORES.find(([c]) => c === (b.color || [])[0]);
       try {
