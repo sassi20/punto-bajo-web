@@ -16,7 +16,7 @@ How punto bajo is moving forward, one step at a time.
 
 - Hosted the page on Vercel, so anyone can visit it with a link. It updates with every push to this repository.
 - Connected the order form to a private Google Sheet: every order arrives with its number, details and photo, plus an email notice.
-- Track each order in one place, with a status dropdown: new, talking, crocheting or delivered.
+- Track each order in one place, with dropdowns for contact, purchase and status, from in progress to received.
 - Kept orders private: visitors only see the ones they placed.
 
 ## To be done

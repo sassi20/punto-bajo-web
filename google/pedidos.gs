@@ -4,25 +4,52 @@
 const AVISAR_POR_MAIL = true;   // un mail a la dueña de la planilla por cada pedido
 const TOPE_POR_DIA = 80;        // la web es pública: esto frena a quien quiera llenar la planilla
 const HOJA = 'Pedidos', CARPETA = 'punto bajo, fotos de pedidos', ZONA = 'America/Argentina/Buenos_Aires';
-const ESTADOS = [['Nuevo', '#F6E3B4'], ['Hablando', '#DBC4A5'], ['Tejiendo', '#C9CBB0'], ['Entregado', '#E4E0DB']];
-// Título de la columna y dato de la web que va ahí
-const COLUMNAS = [['Número', ''], ['Fecha', ''], ['Estado', ''], ['Nombre', 'nombre'], ['Contacto', 'contacto'], ['Pieza', 'pieza'], ['Tipo', 'tipo'],
+// Las columnas con lista para elegir: el título, y cada opción con su color
+const LISTAS = {
+  Contactado: [['Sí', '#C9CBB0'], ['No', '#F6E3B4']],
+  Compra: [['Confirmada', '#C9CBB0'], ['A espera cliente', '#F6E3B4'], ['A espera nuestra', '#DBC4A5']],
+  Estado: [['Cancelado', '#E3B8AE'], ['En proceso', '#F6E3B4'], ['Terminado', '#DBC4A5'], ['Enviado', '#C9CBB0'], ['Recibido', '#E4E0DB']]
+};
+// Los estados de la primera versión, para no perder lo ya anotado
+const ANTES = { Nuevo: '', Hablando: '', Tejiendo: 'En proceso', Entregado: 'Recibido' };
+// Título de la columna y dato de la web que va ahí. En la planilla se pueden mover o agregar columnas: se buscan por el título.
+const COLUMNAS = [['Número', ''], ['Fecha', ''], ['Contactado', ''], ['Compra', ''], ['Estado', ''], ['Nombre', 'nombre'], ['Contacto', 'contacto'], ['Pieza', 'pieza'], ['Tipo', 'tipo'],
   ['La va a usar', 'uso'], ['Color', 'color'], ['Material', 'material'], ['Medidas', 'medidas'], ['Asesor', 'asesor'], ['Horario', 'horario'], ['Notas', 'notas'], ['Foto', '']];
 
 function preparar() {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   libro.setSpreadsheetTimeZone(ZONA);
   const hoja = libro.getSheetByName(HOJA) || libro.insertSheet(HOJA, 0), filas = hoja.getMaxRows() - 1;
-  hoja.getRange(1, 1, 1, COLUMNAS.length).setValues([COLUMNAS.map((c) => c[0])]).setFontWeight('bold').setBackground('#443223').setFontColor('#FFF9F3');
+  // Agrega solo las columnas que faltan, cada una en su lugar, sin tocar los pedidos ya anotados
+  COLUMNAS.forEach(([titulo], i) => {
+    const hay = titulos(hoja);
+    if (hay.includes(titulo)) return;
+    const previa = i ? hay.indexOf(COLUMNAS[i - 1][0]) + 1 : 0;
+    if (hay.length) previa ? hoja.insertColumnAfter(previa) : hoja.insertColumnBefore(1);
+    const nueva = hoja.getRange(1, previa + 1, filas + 1, 1);
+    nueva.clearDataValidations(); nueva.clearFormat();
+    hoja.getRange(1, previa + 1).setValue(titulo);
+  });
+  const hay = titulos(hoja), col = (titulo) => hoja.getRange(2, hay.indexOf(titulo) + 1, filas, 1);
+  hoja.getRange(1, 1, 1, hay.length).setFontWeight('bold').setBackground('#443223').setFontColor('#FFF9F3');
   hoja.setFrozenRows(1);
-  hoja.getRange(2, 2, filas, 1).setNumberFormat('dd/mm/yyyy hh:mm');
-  const estado = hoja.getRange(2, 3, filas, 1);
-  estado.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ESTADOS.map((e) => e[0]), true).build());
-  hoja.setConditionalFormatRules(ESTADOS.map(([nombre, color]) => SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(nombre).setBackground(color).setRanges([estado]).build()));
+  col('Fecha').setNumberFormat('dd/mm/yyyy hh:mm');
+  const reglas = [];
+  Object.entries(LISTAS).forEach(([titulo, opciones]) => {
+    const rango = col(titulo);
+    rango.clearDataValidations();
+    if (titulo === 'Estado') rango.setValues(rango.getValues().map(([v]) => [v in ANTES ? ANTES[v] : v]));
+    rango.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(opciones.map((o) => o[0]), true).build());
+    opciones.forEach(([opcion, color]) => reglas.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(opcion).setBackground(color).setRanges([rango]).build()));
+  });
+  hoja.setConditionalFormatRules(reglas);
   carpeta();
   MailApp.getRemainingDailyQuota(); // para que pida ahora el permiso de mandar mails
-  console.log('Todo listo. Ahora falta publicarlo: Implementar > Nueva implementación.');
+  console.log('Todo listo. Si es la primera vez, falta publicarlo: Implementar > Nueva implementación. Si ya estaba, en Gestionar implementaciones elegí Nueva versión.');
 }
+
+// Los títulos de la primera fila, en el orden en que están
+const titulos = (hoja) => hoja.getLastColumn() ? hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0].map((t) => String(t).trim()) : [];
 
 // Las fotos quedan en una carpeta privada del Drive
 function carpeta() {
@@ -58,11 +85,12 @@ function doPost(e) {
 
       const n = Number(guardado.getProperty('ultimo') || 0) + 1, numero = String(n).padStart(4, '0');
       const foto = guardarFoto(envio.foto, numero), faltaFoto = !!envio.quiereFoto && !foto;
-      const hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA);
-      const fila = COLUMNAS.map(([titulo, dato]) => {
-        if (dato) return limpio(dato) ? "'" + limpio(dato) : '';
-        return { 'Número': "'" + numero, Fecha: new Date(), Estado: ESTADOS[0][0], Foto: foto || (faltaFoto ? 'No se pudo guardar, pedísela' : '') }[titulo];
-      });
+      const libro = SpreadsheetApp.getActiveSpreadsheet();
+      if (!libro.getSheetByName(HOJA)) preparar();
+      const hoja = libro.getSheetByName(HOJA);
+      const valores = { 'Número': "'" + numero, Fecha: new Date(), Contactado: 'No', Foto: foto || (faltaFoto ? 'No se pudo guardar, pedísela' : '') };
+      COLUMNAS.forEach(([titulo, dato]) => { if (dato && limpio(dato)) valores[titulo] = "'" + limpio(dato); });
+      const fila = titulos(hoja).map((t) => valores[t] || '');
       hoja.getRange(hoja.getLastRow() + 1, 1, 1, fila.length).setValues([fila]);
       SpreadsheetApp.flush();
       guardado.setProperties({ ultimo: String(n), hoy: dia + '|' + (van + 1) });

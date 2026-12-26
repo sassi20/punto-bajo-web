@@ -61,7 +61,7 @@ On Windows the command is usually `python` instead of `python3`. Then go to <htt
 
 ## Where orders go
 
-**On the live site**, each order is added to a private Google Sheet, where I can follow its status in a dropdown. A reference photo goes to a private Drive folder, and I get an email for every order. The **Pedidos** page shows only the orders placed from your own browser, never anyone else's. This is a sample project, so please don't enter sensitive information.
+**On the live site**, each order is added to a private Google Sheet, with dropdowns to track whether I have contacted the client, how the purchase is going and the status of the piece. A reference photo goes to a private Drive folder, and I get an email for every order. The **Pedidos** page shows only the orders placed from your own browser, never anyone else's. This is a sample project, so please don't enter sensitive information.
 
 **When you open the files on your computer**, nothing is sent. Orders stay in your browser, and **Pedidos** also lets you change the status of each one.
 
