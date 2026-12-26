@@ -57,13 +57,13 @@ On Windows the command is usually `python` instead of `python3`. Then go to <htt
 
 - **Place an order.** Choose a piece, click **Pedir** (order), fill in the form and click **Cerrar pedido** (close order). Name (*Para*), contact (*Contacto*), type of advisor (*asesor*) and time of day (*Hablamos*) are required.
 - **Ask for something of your own.** In **Tu idea** (your idea) you can upload a reference photo.
-- **See the orders.** **Pedidos** (orders), at the top right, holds the list. Open one to see the full ticket.
+- **See the orders.** **Mis Pedidos** (my orders), at the top right, holds the list, with the newest ones first. Open one to see the full ticket.
 
 ## Where orders go
 
-**On the live site**, each order is added to a private Google Sheet, with dropdowns to track whether I have contacted the client, how the purchase is going and the status of the piece. For a custom idea, the client's reference photo goes to a private Drive folder. I get an email for every order. The **Pedidos** page shows only the orders placed from your own browser, never anyone else's. This is a sample project, so please don't enter sensitive information.
+**On the live site**, each order is added to a private Google Sheet, with dropdowns to track whether I have contacted the client, how the purchase is going and the status of the piece. For a custom idea, the client's reference photo goes to a private Drive folder. I get an email for every order. The **Mis Pedidos** page shows only the orders placed from your own browser, never anyone else's. This is a sample project, so please don't enter sensitive information.
 
-**When you open the files on your computer**, nothing is sent. Orders stay in your browser, and **Pedidos** also lets you change the status of each one.
+**When you open the files on your computer**, nothing is sent. Orders stay in your browser, and **Mis Pedidos** also lets you change the status of each one.
 
 I chose a spreadsheet because it fits a small, made-to-order business: it is free, easy to read, and needs no server to maintain. The site sends each order to a small Google Apps Script ([google/pedidos.gs](google/pedidos.gs)), which assigns the order number, saves the row and sends the email.
 

@@ -270,11 +270,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 /* 7. los pedidos guardados, solo para quien tiene la web */
 .pedidos{min-height:100svh;background:var(--lino);padding:16px var(--lado) 64px}
 .pedidos .intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 48px;padding:clamp(40px,9vh,88px) 0 clamp(28px,5vh,48px)}
-.pedidos .intro .palabra{width:min(440px,72vw)}.pedidos .intro p{max-width:25em;color:var(--cafe)}
-.filtros{display:flex;flex-wrap:wrap;gap:0 26px;padding-bottom:10px}.filtros[hidden]{display:none}
+.pedidos .intro .palabra{width:min(620px,78vw)}.pedidos .intro p{max-width:25em;color:var(--cafe)}
+.filtros{display:flex;flex-wrap:wrap;gap:0 26px;padding-bottom:24px}.filtros[hidden]{display:none}
 .filtros button{min-height:44px;padding:0;border:0;background:none;color:var(--reloj);font:inherit;cursor:pointer}.filtros span{font:13px 'Geist Mono',monospace;margin-left:3px}
 .filtros button:hover,.filtros [aria-pressed=true]{color:var(--noche);text-decoration:underline;text-underline-offset:7px}
 .estado-panel{padding:20px 0;font-size:18px;color:var(--cafe)}
+/* primero los nuevos y después el resto */
+.tandas h2{font:500 clamp(20px,2vw,24px)/1.2 Geist,sans-serif;color:var(--noche);padding-bottom:14px}.tandas .hojas+h2{padding-top:52px}
+@media (min-width:761px){.hojas.sin-estado a{grid-template-columns:76px 84px minmax(0,1fr) 96px}.sin-estado time{text-align:right}}
 .hojas li{border-top:1px solid #D8CBBB}.hojas li:last-child{border-bottom:1px solid #D8CBBB}
 .hojas a{display:grid;grid-template-columns:76px 84px minmax(0,1fr) 96px 104px;align-items:center;gap:0 24px;padding:14px 0;transition:background .35s}
 .hojas a:hover{background:#F6ECDF}.hojas img,.hojas i{width:76px;height:76px;background:var(--latte)}
@@ -293,3 +296,5 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 @media (max-width:760px){.hojas a{grid-template-columns:64px minmax(0,1fr) auto;gap:2px 16px}.hojas img,.hojas i{width:64px;height:80px;grid-row:1/4}.hojas .numero{font-size:15px}.hojas time{grid-column:3;grid-row:1;font-size:14px}.quien{grid-column:2/4}.quien strong{font-size:18px}.hojas em{grid-column:2/4;text-align:left;font-size:14px}
 .fotos-pedido{position:static;padding-top:4px}.fotos-pedido figure{width:min(100%,340px)}.fotos-pedido figure+figure{width:120px}}
 @media (max-width:760px){.pedidos .intro{align-items:flex-start}}
+/* el menú entra en un renglón en los celulares */
+@media (max-width:460px){nav{width:100%;justify-content:space-between;gap:8px;font-size:min(3.7vw,15px)}nav a{flex:none}}

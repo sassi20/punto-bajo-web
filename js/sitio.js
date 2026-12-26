@@ -11,7 +11,7 @@ const img = (p, alt = `${p.nombre}, ${p.cat ? (p.tipo || p.cat.singular) : ''}`)
 const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pie = '<p class="credito">* Fotos de referencia de Pinterest, derechos a quien concierne. <a href="#aclaraciones">Links en “¿Por qué punto bajo?”</a></p>';
 const cabeza = (activa = '') => `<header class="cabeza"><a class="marca" href="#bienvenida">${palabra('punto bajo')}</a>
-  <nav aria-label="Principal">${[['indice', 'Piezas'], ['la-marca', '¿Por qué punto bajo?'], ['tu-pedido', 'Tu idea'], ...(Pedidos.puede ? [['pedidos', 'Pedidos']] : [])].map(([h, t]) => `<a href="#${h}"${h === activa ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
+  <nav aria-label="Principal">${[['indice', 'Piezas'], ['la-marca', '¿Por qué punto bajo?'], ['tu-pedido', 'Tu idea'], ...(Pedidos.puede ? [['pedidos', 'Mis Pedidos']] : [])].map(([h, t]) => `<a href="#${h}"${h === activa ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
 
 /* ---------- pantallas ---------- */
 const bienvenida = () => `<section class="bienvenida">
@@ -274,5 +274,5 @@ addEventListener('wheel', (e) => { if (actual === 'bienvenida' && e.deltaY > 24 
 addEventListener('keydown', (e) => { if (actual === 'bienvenida' && ['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) location.hash = 'indice'; });
 ir();
 // El link a los pedidos aparece cuando el navegador deja guardarlos
-Pedidos.listo.then((si) => { const n = si && pantalla.querySelector('nav'); if (n && !n.querySelector('[href="#pedidos"]')) n.insertAdjacentHTML('beforeend', `<a href="#pedidos"${/^pedido/.test(actual) ? ' aria-current="page"' : ''}>Pedidos</a>`); });
+Pedidos.listo.then((si) => { const n = si && pantalla.querySelector('nav'); if (n && !n.querySelector('[href="#pedidos"]')) n.insertAdjacentHTML('beforeend', `<a href="#pedidos"${/^pedido/.test(actual) ? ' aria-current="page"' : ''}>Mis Pedidos</a>`); });
 }

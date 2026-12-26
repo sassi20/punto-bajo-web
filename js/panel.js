@@ -5,13 +5,15 @@ const Panel = (() => {
   const fotoSuya = (d) => (/^data:image\/jpeg;base64,[\w+/=]+$/.test(d.foto || '') ? d.foto : '');
   const foto = (d) => (fotoSuya(d) || (/^[\w-]+$/.test(d.fotoPieza || '') ? `img/${d.fotoPieza}.jpg` : ''));
   const plural = { Nuevo: 'Nuevos', Hablando: 'Hablando', Tejiendo: 'Tejiendo', Entregado: 'Entregados' };
+  // Con la planilla, el estado lo lleva punto bajo y acá no se ve: es nuevo lo de la última semana
+  const esNuevo = (d) => (Pedidos.enLinea ? Date.now() - new Date(d.fecha) < 7 * 864e5 : d.estado === 'Nuevo');
   let filtro = 'Todos';
 
   const lista = (cabeza) => `<section class="pedidos">${cabeza}
-    <div class="intro"><h1>${palabra('pedidos')}</h1><p>${Pedidos.enLinea ? 'Los pedidos que hiciste desde este navegador, del más nuevo al más viejo.' : 'Lo que te van pidiendo, del más nuevo al más viejo. Se guardan solo en este navegador.'}</p></div>
-    <div class="filtros" role="group" aria-label="Ver por estado" hidden></div><p class="estado-panel" role="status">Buscando tus pedidos.</p><ul class="hojas"></ul></section>`;
+    <div class="intro"><h1>${palabra('mis pedidos')}</h1><p>${Pedidos.enLinea ? 'Los pedidos que hiciste desde este navegador. Primero, los de la última semana.' : 'Los pedidos guardados en este navegador. Primero, los nuevos.'}</p></div>
+    <div class="filtros" role="group" aria-label="Ver por estado" hidden></div><p class="estado-panel" role="status">Buscando tus pedidos.</p><div class="tandas"></div></section>`;
   const detalle = (cabeza, id) => `<section class="ficha pedido">${cabeza}<h1 class="oculto">Pedido ${texto(id)}</h1><p class="estado-panel" role="status">Buscando el pedido.</p><div class="mesa" hidden></div>
-    <footer><a class="sigue" href="#pedidos">Volver a los pedidos</a></footer></section>`;
+    <footer><a class="sigue" href="#pedidos">Volver a Mis Pedidos</a></footer></section>`;
 
   // Empieza a leer cuando la base está abierta, y deja de mirar al salir de la página
   function conectar(raiz, abrir) {
@@ -27,18 +29,22 @@ const Panel = (() => {
   }
 
   function activarLista(raiz) {
-    const hojas = raiz.querySelector('.hojas'), filtros = raiz.querySelector('.filtros');
+    const grupos = raiz.querySelector('.tandas'), filtros = raiz.querySelector('.filtros');
     let docs = [];
     const pintar = (decir) => {
       const cuenta = (e) => docs.filter((d) => d.estado === e).length;
       if (filtro !== 'Todos' && !cuenta(filtro)) filtro = 'Todos';
       const foco = document.activeElement?.dataset?.filtro;
-      filtros.hidden = !docs.length;
+      filtros.hidden = !docs.length || Pedidos.enLinea;
       filtros.innerHTML = ['Todos', ...Pedidos.ESTADOS.filter(cuenta)].map((e) => `<button type="button" data-filtro="${e}" aria-pressed="${e === filtro}">${plural[e] || e} <span>${e === 'Todos' ? docs.length : cuenta(e)}</span></button>`).join('');
       if (foco) filtros.querySelector(`[data-filtro="${foco}"]`)?.focus();
       const enlace = document.activeElement?.closest?.('.hojas a')?.getAttribute('href');
-      hojas.innerHTML = docs.filter((d) => filtro === 'Todos' || d.estado === filtro).map((d) => `<li><a href="#pedido-${texto(d.id)}">${foto(d) ? `<img src="${foto(d)}" alt="">` : '<i></i>'}<b class="numero">${texto(d.numero)}</b><span class="quien"><strong>${texto(d.nombre)}</strong>${texto(d.pieza)}${d.tipo ? `, ${texto(d.tipo)}` : ''}</span><time>${fecha(d.fecha)}</time><em${d.estado === 'Nuevo' ? ' class="nuevo"' : ''}>${texto(d.estado)}</em></a></li>`).join('');
-      if (enlace) hojas.querySelector(`a[href="${CSS.escape(enlace)}"]`)?.focus();
+      const hoja = (d) => `<li><a href="#pedido-${texto(d.id)}">${foto(d) ? `<img src="${foto(d)}" alt="">` : '<i></i>'}<b class="numero">${texto(d.numero)}</b><span class="quien"><strong>${texto(d.nombre)}</strong>${texto(d.pieza)}${d.tipo ? `, ${texto(d.tipo)}` : ''}</span><time>${fecha(d.fecha)}</time>${Pedidos.enLinea ? '' : `<em${d.estado === 'Nuevo' ? ' class="nuevo"' : ''}>${texto(d.estado)}</em>`}</a></li>`;
+      const grupo = (titulo, suyos) => (suyos.length ? `${titulo ? `<h2>${titulo}</h2>` : ''}<ul class="hojas${Pedidos.enLinea ? ' sin-estado' : ''}">${suyos.map(hoja).join('')}</ul>` : '');
+      grupos.innerHTML = filtro === 'Todos'
+        ? grupo('Nuevos', docs.filter(esNuevo)) + grupo('Pedidos', docs.filter((d) => !esNuevo(d)))
+        : grupo('', docs.filter((d) => d.estado === filtro));
+      if (enlace) grupos.querySelector(`a[href="${CSS.escape(enlace)}"]`)?.focus();
       decir(docs.length ? '' : 'Todavía no hay pedidos. Cuando se cierre uno, aparece acá.');
     };
     let decirUltimo = () => {};
