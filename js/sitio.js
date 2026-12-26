@@ -141,11 +141,10 @@ const comanda = (p) => {
     ${elegir('asesor', 'Sabemos que no todos queremos lo mismo. ¿Preferís un asesor...', ASESOR, 'required')}
     ${elegir('horario', 'Hablamos', HORARIOS, 'required')}</div>
     <label class="notas" for="f-notas"><span>Notas</span><textarea id="f-notas" name="notas" rows="3">${escapar(b.notas || '')}</textarea></label>
-    ${p ? `<label class="renglon archivo" for="f-foto"><span>Foto de referencia</span><b${referencia ? ' class="dato"' : ''}>${referencia ? escapar(referencia.nombre) : 'Agregar'}</b><input id="f-foto" type="file" accept="image/*"></label>` : ''}
     <p class="total"><span>Total</span><b>Indicado por asesor</b></p>
     <p class="aviso" role="alert"></p>
   </div>
-  <div class="talon"><button class="boton" type="submit">Cerrar pedido</button><p>Es una pieza única. El presupuesto sale de tus medidas, tu color y tu material.</p><p>${Pedidos.enLinea ? 'Es un proyecto de muestra: no se vende nada. Lo que completes, con tu contacto y tu foto, se guarda en una planilla privada.' : 'Es un proyecto de muestra: no se vende nada. El pedido se guarda solo en este navegador.'}</p></div>
+  <div class="talon"><button class="boton" type="submit">Cerrar pedido</button><p>Es una pieza única. El presupuesto sale de tus medidas, tu color y tu material.</p><p>${Pedidos.enLinea ? `Es un proyecto de muestra: no se vende nada. Lo que completes, ${p ? 'con tu contacto' : 'con tu contacto y tu foto'}, se guarda en una planilla privada.` : 'Es un proyecto de muestra: no se vende nada. El pedido se guarda solo en este navegador.'}</p></div>
   </form>`;
 };
 
@@ -167,12 +166,12 @@ function activarComanda(p) {
   const para = form.elements.nombre;
   const prolijo = () => { para.value = conMayuscula(para.value); if (borrador.nombre) { borrador.nombre = para.value; guardado('pb-borrador', JSON.stringify(borrador)); } };
   para.addEventListener('change', prolijo);
-  pantalla.querySelector('#f-foto').addEventListener('change', (e) => {
+  // Solo en "Tu idea": de los modelos del catálogo la foto ya está
+  if (!p) pantalla.querySelector('#f-foto').addEventListener('change', (e) => {
     const f = e.target.files[0]; if (!f) return;
     if (referencia) URL.revokeObjectURL(referencia.url);
     referencia = { nombre: f.name, url: URL.createObjectURL(f), archivo: f };
-    if (p) { const b = form.querySelector('.archivo b'); b.textContent = f.name; b.className = 'dato'; }
-    else { const caja = pantalla.querySelector('.suelta'); caja.querySelector('img, span').replaceWith(Object.assign(new Image(), { src: referencia.url, alt: 'Tu foto de referencia' })); }
+    pantalla.querySelector('.suelta').querySelector('img, span').replaceWith(Object.assign(new Image(), { src: referencia.url, alt: 'Tu foto de referencia' }));
   });
   // Si se guardan en el navegador, el número que se ve es el que sigue de verdad
   Pedidos.listo.then((si) => si && !Pedidos.enLinea && Pedidos.proximo()).then((n) => { if (n && form.isConnected && !form.inert) form.querySelector('.numero').textContent = String(n).padStart(4, '0'); }).catch(() => {});
@@ -196,14 +195,14 @@ function activarComanda(p) {
           pieza: p ? p.nombre : 'Su idea', piezaId: p ? p.id : '', tipo: p ? (p.tipo || p.cat.singular) : '', fotoPieza: p ? p.foto : '',
           nombre: b.nombre, sexo: b.sexo || '', contacto: b.contacto.trim(), uso: b.uso || '', color: colores, tono: propio ? b.colorPropio || '' : muestra ? muestra[1] : '',
           material: b.material || '', medidas, asesor: b.asesor, horario: b.horario, notas: b.notas || ''
-        }, referencia && referencia.archivo));
+        }, !p && referencia ? referencia.archivo : null));
         guardadoAca = true;
       } catch { frenar(false); aviso.textContent = 'No se pudo guardar tu pedido. No perdiste nada, probá de nuevo.'; return; }
       form.querySelector('.numero').textContent = n;
     }
-    const texto = [`punto bajo, pedido ${n}`, `Pieza: ${p ? `${p.nombre} (${(p.tipo || p.cat.singular)})` : 'mi idea, con foto'}`, p && p.uso && `Foto adjunta: la de ${p.uso.nombre}, en Piezas en uso`, `Para: ${b.nombre}`, `Contacto: ${b.contacto}`, b.uso && `Uso: ${b.uso}`, colores && `Color: ${colores}`, b.material && `Material: ${b.material}`, medidas && `Medidas: ${medidas}`, `Asesor: ${b.asesor}`, `Horario para hablar: ${b.horario}`, b.notas && `Notas: ${b.notas}`, referencia && (!guardadoAca || faltaFoto) && 'Foto de referencia: la adjunto en el mensaje'].filter(Boolean).join('\n');
+    const texto = [`punto bajo, pedido ${n}`, `Pieza: ${p ? `${p.nombre} (${(p.tipo || p.cat.singular)})` : 'mi idea, con foto'}`, p && p.uso && `Foto adjunta: la de ${p.uso.nombre}, en Piezas en uso`, `Para: ${b.nombre}`, `Contacto: ${b.contacto}`, b.uso && `Uso: ${b.uso}`, colores && `Color: ${colores}`, b.material && `Material: ${b.material}`, medidas && `Medidas: ${medidas}`, `Asesor: ${b.asesor}`, `Horario para hablar: ${b.horario}`, b.notas && `Notas: ${b.notas}`, !p && referencia && (!guardadoAca || faltaFoto) && 'Foto de referencia: la adjunto en el mensaje'].filter(Boolean).join('\n');
     if (!guardadoAca) guardado('pb-numero', +n);
-    borrador = {}; guardado('pb-borrador', '{}'); referencia = null; aviso.textContent = '';
+    borrador = {}; guardado('pb-borrador', '{}'); if (!p) referencia = null; aviso.textContent = '';
     if (!form.isConnected) return; // se fue a otra página mientras se guardaba
     frenar(false);
     cerrarEnSobre({ form, texto, numero: n, nombre: b.nombre, trato: SEXO[b.sexo], faltaFoto });
